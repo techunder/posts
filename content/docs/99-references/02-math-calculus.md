@@ -148,6 +148,12 @@ draft: false
             * $cos(A)cos(B)=\frac{1}{2}(cos(A-B)+cos(A+B))$
             * $sin(A)sin(B)=\frac{1}{2}(cos(A-B)-cos(A+B))$
             * $sin(A)cos(B)=\frac{1}{2}(sin(A-B)+sin(A+B))$
+        * **和差积化公式**：
+            * $sin(A)+sin(B)=2sin\frac{A+B}{2}cos\frac{A-B}{2}$
+            * $sin(A)-sin(B)=2cos\frac{A+B}{2}sin\frac{A-B}{2}$
+            * $cos(A)+cos(B)=2cos\frac{A+B}{2}cos\frac{A-B}{2}$
+            * $cos(A)-cos(B)=-2sin\frac{A+B}{2}sin\frac{A-B}{2}$
+            * (just let $A = \frac{A+B}{2} + \frac{A-B}{2}, B = \frac{A+B}{2} - \frac{A-B}{2}$)
     * **毕达哥拉斯定理**（勾股定理）
         * <span style="color:red;">$cos^2(x)+sin^2(x)=1$</span>
         * $1+tan^2(x)=sec^2(x)$ (左右两边同时除以$cos^2(x)$)
