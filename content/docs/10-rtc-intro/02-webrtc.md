@@ -112,17 +112,17 @@ sequenceDiagram
 
     Note over ws1,stun: Session Description Protocol (SDP)
     autonumber 1
-    ws1->>peerconn1: Generate Offer SDP and set Local Description
+    ws1->>peerconn1: Generate Offer SDP and setLocalDescription
     peerconn1->>ws1: Offer SDP
     ws1->>sig: Offer SDP
     sig->>ws2: Offer SDP
     ws2->>peerconn2: Offer SDP
-    peerconn2->>peerconn2: Set Remote Description, generate Answer SDP, set Local Description
+    peerconn2->>peerconn2: setRemoteDescription, generate Answer SDP, setLocalDescription
     peerconn2->>ws2: Answer SDP
     ws2->>sig: Answer SDP
     sig->>ws1: Answer SDP
     ws1->>peerconn1: Answer SDP
-    peerconn1->>peerconn1: Set Remote Description
+    peerconn1->>peerconn1: setRemoteDescription
 
     Note over ws1,stun: Interactive Connectivity Establishment (ICE)
     autonumber 1
@@ -207,7 +207,7 @@ RTCPeerConnection
 
 主要职责：
 - 生成 SDP 会话描述（Offer / Answer），但不负责发送到peer（交给邮递员）
-- 向 STUN 请求，收集 ICE 候选地址，但不负责发生到peer（交给邮递员）
+- 向 STUN 请求，收集 ICE 候选地址，但不负责发送到peer（交给邮递员）
 - 协商编解码器（H.264、VP8、VP9、AV1、OPUS）
 - 收发 RTP/RTCP 媒体包
 - 处理网络抖动、丢包、拥塞控制
