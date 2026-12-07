@@ -26,9 +26,11 @@ draft: false
 > [!WARNING]
 > Below is the workflow for the popular Authorization Code mode.
 
-## Client frontend requests code
+**Overall**: request Code → exchange Access Token → get User Info
 
-> Direction: Client frontend => Authorization Server
+## Client frontend requests Code
+
+> Direction: Client frontend → Authorization Server
 
 ```bash
 curl -sS -i -G https://github.com/login/oauth/authorize \
@@ -39,13 +41,14 @@ curl -sS -i -G https://github.com/login/oauth/authorize \
   --data-urlencode "state=random_str"
 ```
 
-> The `state` parameter is for preventing SCRF attack.
+- `scope`: authroization scope.
+- `state`: a random string for preventing SCRF attack.
 
-After runing this bash script, you will find it redirects you to github login page, like this:
+After running this bash script, you will find it redirects you to github login page, like this:
 
 ```
 HTTP/2 302
-location: https://github.com/login?client_id=f3d3203752e2efbb7ade&return_to=%2Flogin%2Foauth%2Fauthorize%3Fclient_id%3Df3d3203752e2efbb7ade%26redirect_uri%3Dhttps%253A%252F%252Fai.techunder.tech%253A8080%252Foauth%252Fcallback%26response_type%3Dcode%26scope%3Dread%253Auser%26state%3Drandom_str
+location: https://github.com/login?client_id=${CLIENT_ID}&return_to=%2Flogin%2Foauth%2Fauthorize%3Fclient_id%3D${CLIENT_ID}%26redirect_uri%3Dhttps%253A%252F%252Fai.techunder.tech%253A8080%252Foauth%252Fcallback%26response_type%3Dcode%26scope%3Dread%253Auser%26state%3Drandom_str
 ```
 
 Copy and paste the redirected location in the browser, login and authorize. 
@@ -54,16 +57,16 @@ It will redirect you to the callback url, with the generated code.
 
 ## Redirect to Client backend
 
-> Direction: Client frontend => Client backend
+> Direction: Client frontend → Client backend
 
 ```
 HTTP/2 302
 location: https://ai.techunder.tech:8080/oauth/callback?code=${CODE}&iss=https%3A%2F%2Fgithub.com%2Flogin%2Foauth&state=random_str
 ```
 
-## Client backend requests access_token
+## Client backend requests access_token with Code
 
-> Direction: Client backend => Authorization Server
+> Direction: Client backend → Authorization Server
 ```bash
 curl -sS -X POST https://github.com/login/oauth/access_token \
   -H "Accept: application/json" \
@@ -84,9 +87,9 @@ Response:
 }
 ```
 
-## Client backend requests user info with access_token
+## Client backend requests user info with Access Token
 
-> Direction: Client backend => Authorization Server
+> Direction: Client backend → Authorization Server
 
 ```bash
 curl -sS https://api.github.com/user \
@@ -147,8 +150,8 @@ Response:
 }
 ```
 
-## Client backend refresh access_token
+## Client backend refreshes Access Token
 
-> Direction: Client backend => Authorization Server
+> Direction: Client backend → Authorization Server
 
 Optional.
