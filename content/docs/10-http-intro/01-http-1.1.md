@@ -83,7 +83,7 @@ X-Checksum: abc123\r\n
 
 ---
 
-The python code that serve the above examples:
+{{% details title="The python code that serve the above examples" open=false %}}
 ```python
 # Serve the chunked transfer coding examples shown above.
 #
@@ -166,10 +166,16 @@ if __name__ == "__main__":
 
 The raw bytes on the wire are exactly the examples above (`--raw` keeps the chunked framing, `cat -A` shows the CRLF as `^M$`):
 ```bash
-$ curl -s --raw http://127.0.0.1:8000/chunked-ext | cat -A
+$ curl -i -s --raw http://127.0.0.1:8000/chunked | cat -A
+HTTP/1.1 200 OK^M$
+Server: example-server^M$
+Date: Tue, 08 Dec 2026 08:17:44 GMT^M$
+Transfer-Encoding: chunked^M$
+Content-Type: text/plain; charset=utf-8^M$
+^M$
 4^M$
 Wiki^M$
-5;foo=bar^M$
+5^M$
 pedia^M$
 e^M$
  in^M$
@@ -178,3 +184,4 @@ chunks.^M$
 0^M$
 ^M$
 ```
+{{% /details %}}
