@@ -8,7 +8,7 @@ draft: false
 <div class="page-title">HTTP 1.1</div>
 <div class="page-info">
    <span class="organized-tag">整理</span>
-  发布时间：2026-12-04 | 更新时间：2026-12-04
+  发布时间：2026-12-08 | 更新时间：2026-12-08
 </div>
 {{< katex />}}
 
@@ -22,9 +22,9 @@ Transfer-Encoding: chunked
 Content-Type: text/plain; charset=utf-8
 \r\n
 <length in hex>\r\n
-<chunked-data>\r\n
+<raw chunk data>\r\n
 <length in hex>\r\n
-<chunked-data>\r\n
+<raw chunk data>\r\n
 ...
 0\r\n\r\n
 ```
