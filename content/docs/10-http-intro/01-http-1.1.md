@@ -220,6 +220,8 @@ chunks.^M$
 ```
 {{% /details %}}
 
+---
+
 # Range
 
 The `Range` request header asks the server for a part of the resource only. The server answers with `206 Partial Content` instead of `200 OK` and describes the enclosed bytes with the `Content-Range` response header.
@@ -370,6 +372,7 @@ If the validator still matches the current representation, the server answers `2
 #   curl -v http://127.0.0.1:8000/range/demo
 #   curl -v -H "Range: bytes=10-19" http://127.0.0.1:8000/range/demo
 #   curl -v -H "Range: bytes=-20" http://127.0.0.1:8000/range/demo
+#   curl -v -H "Range: bytes=30-" http://127.0.0.1:8000/range/demo
 #   curl -v -H "Range: bytes=0-9,20-29" http://127.0.0.1:8000/range/demo
 #   curl -v -H "Range: bytes=60-70" http://127.0.0.1:8000/range/demo
 
