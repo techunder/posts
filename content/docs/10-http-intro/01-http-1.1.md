@@ -17,11 +17,11 @@ draft: false
 ## Chunked Download
 
 Request:
-```text
-GET /download HTTP/1.1\r\n
-Host: example.com\r\n
-Accept: text/plain\r\n
-\r\n
+```http
+GET /download HTTP/1.1
+Host: example.com
+Accept: text/plain
+
 ```
 
 The request has no `Transfer-Encoding` header. The chunked framing is applied by the server to the response, because the length of the resource is not known in advance (e.g. it is generated on the fly).
@@ -224,4 +224,87 @@ chunks.^M$
 
 ## Basic
 
+Request:
+```http
+GET /range/demo HTTP/1.1
+Host: example.com
+Range: bytes=10-19
 
+```
+
+Response:
+
+```http
+HTTP/1.1 206 Partial Content\r\n
+Accept-Ranges: bytes\r\n
+Content-Type: video/mp4\r\n
+Content-Range: bytes 10-19/50\r\n
+Content-Length: 10\r\n
+\r\n
+<the 10 bytes data>\r\n
+```
+
+- `Content-Range: bytes <start>-<end>/<total length>`: byte index is zero basic. `i-` is from i to the end. `-i` is the last i bytes.
+- `Content-Length: <length>`: only stands for the current data being transfered, not the total length of resource.
+
+Request the last 100 bytes:
+```http
+GET /range/demo HTTP/1.1
+Host: example.com
+Range: bytes=-20
+
+```
+
+If request out of range:
+
+Request:
+
+```http
+GET /range/demo HTTP/1.1
+Host: example.com
+Range: bytes=60-70
+
+```
+
+Response:
+
+```http
+HTTP/1.1 416 Range Not Satisfiable
+Content-Range: bytes */50
+
+```
+
+## Multipart
+
+Request:
+```http
+GET /range/demo HTTP/1.1
+Host: example.com
+Range: bytes=0-9,20-29
+```
+
+Response:
+```http
+HTTP/1.1 206 Partial Content
+Accept-Ranges: bytes
+Content-Type: multipart/byteranges; boundary=THIS_SEP
+
+--THIS_SEP
+Content-Type: text/plain
+Content-Range: bytes 0-9/50
+
+0123456789
+--THIS_SEP
+Content-Type: text/plain
+Content-Range: bytes 20-29/50
+
+2021222324
+--THIS_SEP--
+```
+
+## Server Example
+
+{{% details title="The python code that serve the above examples" open=false %}}
+```python
+```
+{{% /details %}}
