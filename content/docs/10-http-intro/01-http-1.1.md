@@ -350,7 +350,7 @@ Each body part carries its own `Content-Range` header field, the header section 
 
 ## If-Range
 
-A client that already holds a part of the resource can use `If-Range` to ask for the bytes of the version it already has, the value is an entity tag or an HTTP date:
+A client that already holds a part of the resource can use `If-Range` to ask for the bytes of the version it already has, the value is an entity tag (ETag) or an HTTP date (ETag first, HTTP-date/Last-Modified only as a fallback when the server sent no ETag):
 
 ```http
 GET /range/demo HTTP/1.1
