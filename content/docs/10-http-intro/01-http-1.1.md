@@ -8,7 +8,7 @@ draft: false
 <div class="page-title">HTTP 1.1</div>
 <div class="page-info">
    <span class="organized-tag">整理</span>
-  发布时间：2026-12-08 | 更新时间：2026-12-08
+  发布时间：2026-12-08 | 更新时间：2026-12-09
 </div>
 {{< katex />}}
 
@@ -222,6 +222,14 @@ chunks.^M$
 
 # Range
 
+The `Range` request header asks the server for a part of the resource only. The server answers with `206 Partial Content` instead of `200 OK` and describes the enclosed bytes with the `Content-Range` response header.
+
+The examples below use a 50 bytes resource:
+
+```text
+0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN
+```
+
 ## Basic
 
 Request:
@@ -236,18 +244,26 @@ Response:
 
 ```http
 HTTP/1.1 206 Partial Content\r\n
+Server: example-server\r\n
+Date: Tue, 08 Dec 2026 03:00:00 GMT\r\n
 Accept-Ranges: bytes\r\n
-Content-Type: video/mp4\r\n
+Content-Type: text/plain; charset=utf-8\r\n
 Content-Range: bytes 10-19/50\r\n
 Content-Length: 10\r\n
 \r\n
-<the 10 bytes data>\r\n
+abcdefghij
 ```
 
-- `Content-Range: bytes <start>-<end>/<total length>`: byte index is zero basic. `i-` is from i to the end. `-i` is the last i bytes.
-- `Content-Length: <length>`: only stands for the current data being transfered, not the total length of resource.
+- `Range: bytes=<first>-<last>`: the requested byte range. The offsets are zero based and both ends are inclusive, so `bytes=10-19` asks for 10 bytes.
+- `Accept-Ranges: bytes`: the server advertises that it supports byte range requests, a server that supports no range unit at all may send `Accept-Ranges: none`.
+- `Content-Range: bytes <first>-<last>/<complete length>`: the range enclosed by this response and the total length of the resource. The complete length is `*` when the server does not know it.
+- `Content-Length: <length>`: the length of the data transferred by this response only, not the total length of the resource.
 
-Request the last 100 bytes:
+A server is free to ignore the `Range` header and answer with the whole resource and `200 OK`, so a client has to be prepared for both. The `Range` header field is also ignored when the request method is not `GET`.
+
+## Suffix Range
+
+Request the last 20 bytes:
 ```http
 GET /range/demo HTTP/1.1
 Host: example.com
@@ -255,7 +271,25 @@ Range: bytes=-20
 
 ```
 
-If request out of range:
+Response:
+
+```http
+HTTP/1.1 206 Partial Content\r\n
+Server: example-server\r\n
+Date: Tue, 08 Dec 2026 03:00:00 GMT\r\n
+Accept-Ranges: bytes\r\n
+Content-Type: text/plain; charset=utf-8\r\n
+Content-Range: bytes 30-49/50\r\n
+Content-Length: 20\r\n
+\r\n
+uvwxyzABCDEFGHIJKLMN
+```
+
+The `Range` header field accepts an open ended range `bytes=10-` as well, it asks for everything from the offset 10 to the end of the resource.
+
+## Unsatisfiable Range
+
+A range that does not overlap the resource at all is unsatisfiable, the server answers `416 Range Not Satisfiable` and reports the current length of the resource.
 
 Request:
 
@@ -269,12 +303,16 @@ Range: bytes=60-70
 Response:
 
 ```http
-HTTP/1.1 416 Range Not Satisfiable
-Content-Range: bytes */50
-
+HTTP/1.1 416 Range Not Satisfiable\r\n
+Server: example-server\r\n
+Date: Tue, 08 Dec 2026 03:00:00 GMT\r\n
+Content-Range: bytes */50\r\n
+Content-Length: 0\r\n
+\r\n
 ```
-
 ## Multipart
+
+Several ranges can be requested in one header field, the answer is then a `multipart/byteranges` payload with one body part per range.
 
 Request:
 ```http
@@ -284,27 +322,172 @@ Range: bytes=0-9,20-29
 ```
 
 Response:
+
 ```http
-HTTP/1.1 206 Partial Content
-Accept-Ranges: bytes
-Content-Type: multipart/byteranges; boundary=THIS_SEP
-
---THIS_SEP
-Content-Type: text/plain
-Content-Range: bytes 0-9/50
-
-0123456789
---THIS_SEP
-Content-Type: text/plain
-Content-Range: bytes 20-29/50
-
-2021222324
---THIS_SEP--
+HTTP/1.1 206 Partial Content\r\n
+Server: example-server\r\n
+Date: Tue, 08 Dec 2026 03:00:00 GMT\r\n
+Accept-Ranges: bytes\r\n
+Content-Type: multipart/byteranges; boundary=THIS_SEP\r\n
+Content-Length: 208\r\n
+\r\n
+--THIS_SEP\r\n
+Content-Type: text/plain; charset=utf-8\r\n
+Content-Range: bytes 0-9/50\r\n
+\r\n
+0123456789\r\n
+--THIS_SEP\r\n
+Content-Type: text/plain; charset=utf-8\r\n
+Content-Range: bytes 20-29/50\r\n
+\r\n
+klmnopqrst\r\n
+--THIS_SEP--\r\n
 ```
+
+Each body part carries its own `Content-Range` header field, the header section of the response must not carry a `Content-Range` header field of its own. The `Content-Length` is the length of the whole multipart body, not the length of a single part. The CRLF in front of every boundary delimiter belongs to the delimiter itself.
+
+## If-Range
+
+A client that already holds a part of the resource can use `If-Range` to ask for the bytes of the version it already has, the value is an entity tag or an HTTP date:
+
+```http
+GET /range/demo HTTP/1.1
+Host: example.com
+Range: bytes=10-19
+If-Range: "a1b2c3"
+
+```
+
+If the validator still matches the current representation, the server answers `206 Partial Content` as usual. If it does not match, the representation changed, so the server ignores the `Range` header field and answers with the whole resource and `200 OK`.
 
 ## Server Example
 
 {{% details title="The python code that serve the above examples" open=false %}}
 ```python
+# Serve the range request examples shown above.
+#
+#   python3 range_server.py
+#   curl -v http://127.0.0.1:8000/range/demo
+#   curl -v -H "Range: bytes=10-19" http://127.0.0.1:8000/range/demo
+#   curl -v -H "Range: bytes=-20" http://127.0.0.1:8000/range/demo
+#   curl -v -H "Range: bytes=0-9,20-29" http://127.0.0.1:8000/range/demo
+#   curl -v -H "Range: bytes=60-70" http://127.0.0.1:8000/range/demo
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOST, PORT = "127.0.0.1", 8000
+
+# The 50 bytes resource used by the examples above.
+RESOURCE = b"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN"
+BOUNDARY = "THIS_SEP"
+
+
+def parse_ranges(spec, size):
+    # Parse a "bytes=..." range set into a list of (first, last) pairs,
+    # the ranges that do not overlap the resource are dropped.
+    ranges = []
+    for item in spec.split(","):
+        item = item.strip()
+        if item.startswith("-"):
+            # suffix range: the last N bytes
+            length = int(item[1:])
+            if length <= 0:
+                continue
+            first = max(0, size - length)
+            last = size - 1
+        else:
+            first_str, _, last_str = item.partition("-")
+            first = int(first_str)
+            # an open ended range goes up to the end of the resource
+            last = int(last_str) if last_str else size - 1
+            last = min(last, size - 1)
+            if first > last:
+                continue
+        ranges.append((first, last))
+    return ranges
+
+
+class RangeHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "example-server"
+
+    def version_string(self):
+        return self.server_version
+
+    def send_full(self):
+        self.send_response(200)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(RESOURCE)))
+        self.end_headers()
+        self.wfile.write(RESOURCE)
+
+    def do_GET(self):
+        if self.path != "/range/demo":
+            self.send_error(404)
+            return
+
+        size = len(RESOURCE)
+        range_header = self.headers.get("Range")
+        if not range_header:
+            self.send_full()
+            return
+
+        unit, _, spec = range_header.partition("=")
+        if unit.strip().lower() != "bytes":
+            # an unknown range unit has to be ignored
+            self.send_full()
+            return
+
+        ranges = parse_ranges(spec, size)
+        if not ranges:
+            # none of the requested ranges overlaps the resource
+            self.send_response(416, "Range Not Satisfiable")
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if len(ranges) == 1:
+            first, last = ranges[0]
+            body = RESOURCE[first:last + 1]
+            self.send_response(206)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        # several ranges: one body part per range
+        parts = []
+        for first, last in ranges:
+            parts.append(
+                f"--{BOUNDARY}\r\n".encode()
+                + b"Content-Type: text/plain; charset=utf-8\r\n"
+                + f"Content-Range: bytes {first}-{last}/{size}\r\n".encode()
+                + b"\r\n"
+                + RESOURCE[first:last + 1]
+                + b"\r\n"
+            )
+        body = b"".join(parts) + f"--{BOUNDARY}--\r\n".encode()
+        self.send_response(206)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Type", f"multipart/byteranges; boundary={BOUNDARY}")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer((HOST, PORT), RangeHandler)
+    print(f"serving on http://{HOST}:{PORT} (ctrl-c to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nbye")
+    finally:
+        server.server_close()
 ```
 {{% /details %}}
