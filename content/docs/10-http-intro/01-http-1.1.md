@@ -14,12 +14,18 @@ draft: false
 
 # Chunked
 
+## Basic
+Request:
+```http
 ```
-HTTP/1.1 200 OK
-Date: Tue, 08 Dec 2026 03:00:00 GMT
-Server: example-server
-Transfer-Encoding: chunked
-Content-Type: text/plain; charset=utf-8
+
+Response:
+```http
+HTTP/1.1 200 OK\r\n
+Date: Tue, 08 Dec 2026 03:00:00 GMT\r\n
+Server: example-server\r\n
+Transfer-Encoding: chunked\r\n
+Content-Type: text/plain; charset=utf-8\r\n
 \r\n
 <length in hex>\r\n
 <raw chunk data>\r\n
@@ -30,7 +36,7 @@ Content-Type: text/plain; charset=utf-8
 ```
 
 Body example:
-```
+```text
 4\r\n
 Wiki\r\n
 5\r\n
@@ -41,16 +47,16 @@ e\r\n
 \r\n
 ```
 Which the full data being transfered is:
-```
+```text
 Wikipedia in
 
 chunks.
 ```
 
----
+## Extension
 
-The chunk may have optional **chunk extensions**:
-```
+The chunk may have optional chunk extension:
+```text
 4\r\n
 Wiki\r\n
 5;foo=bar\r\n
@@ -61,15 +67,18 @@ e\r\n
 \r\n
 ```
 
+## Trailer
 
----
-
-It is possible to add **Tailer** headers:
+It is possible to add Trailer headers:
+Request:
+```http
 ```
-HTTP/1.1 200 OK
-Transfer-Encoding: chunked
-Trailer: X-Checksum
 
+```http
+HTTP/1.1 200 OK\r\n
+Transfer-Encoding: chunked\r\n
+Trailer: X-Checksum\r\n
+\r\n
 4\r\n
 Wiki\r\n
 5\r\n
@@ -81,7 +90,7 @@ X-Checksum: abc123\r\n
 \r\n
 ```
 
----
+## Server Example
 
 {{% details title="The python code that serve the above examples" open=false %}}
 ```python
@@ -185,3 +194,9 @@ chunks.^M$
 ^M$
 ```
 {{% /details %}}
+
+# Range
+
+## Basic
+
+
