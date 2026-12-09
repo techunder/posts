@@ -14,10 +14,17 @@ draft: false
 
 # Chunked
 
-## Basic
+## Chunked Download
+
 Request:
-```http
+```text
+GET /download HTTP/1.1\r\n
+Host: example.com\r\n
+Accept: text/plain\r\n
+\r\n
 ```
+
+The request has no `Transfer-Encoding` header. The chunked framing is applied by the server to the response, because the length of the resource is not known in advance (e.g. it is generated on the fly).
 
 Response:
 ```http
@@ -46,12 +53,32 @@ e\r\n
 0\r\n
 \r\n
 ```
-Which the full data being transfered is:
+The full data being transfered is:
 ```text
 Wikipedia in
 
 chunks.
 ```
+
+## Chunked Upload
+Request:
+```text
+POST /upload HTTP/1.1\r\n
+Host: example.com\r\n
+Content-Type: text/plain; charset=utf-8\r\n
+Transfer-Encoding: chunked\r\n
+\r\n
+4\r\n
+Wiki\r\n
+5\r\n
+pedia\r\n
+e\r\n
+ in\r\n\r\nchunks.\r\n
+0\r\n
+\r\n
+```
+
+The request body is framed in exactly the same way as the response body: a sequence of `chunk-size [ chunk-ext ] CRLF chunk-data CRLF` blocks terminated by the last chunk `0\r\n`. `Content-Length` is absent, the chunked framing itself delimits the body. A client uses it when the payload length is not known in advance (e.g. streaming an upload).
 
 ## Extension
 
@@ -70,10 +97,8 @@ e\r\n
 ## Trailer
 
 It is possible to add Trailer headers:
-Request:
-```http
-```
 
+Response
 ```http
 HTTP/1.1 200 OK\r\n
 Transfer-Encoding: chunked\r\n
