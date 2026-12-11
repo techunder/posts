@@ -317,7 +317,7 @@ NAT 穿透服务 STUN（Session Traversal Utilities for NAT，必备）
 
 所有 STUN 消息由一个 20 字节的头部和零个或多个属性组成。
 
-头部的格式：
+**头部的格式**：
 ```text
       0                   1                   2                   3
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
@@ -331,9 +331,30 @@ NAT 穿透服务 STUN（Session Traversal Utilities for NAT，必备）
      |                                                               |
      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 ```
+
+**STUN Mesaage Type**:
+```text
+ 0                 1
+ 2  3  4 5 6 7 8 9 0 1 2 3 4 5
++--+--+-+-+-+-+-+-+-+-+-+-+-+-+
+|M |M |M|M|M|C|M|M|M|C|M|M|M|M|
+|11|10|9|8|7|1|6|5|4|0|3|2|1|0|
++--+--+-+-+-+-+-+-+-+-+-+-+-+-+
+```
+
+Classes:
+- 0b00: Request
+- 0b01: Indication
+- 0b10: Success response
+- 0b11: Error response
+
+Example:
+- 0x0001: method = 0b000000000001 (Binding), class = 0b00 (Request)
+- 0x0101: method = 0b000000000001 (Binding), class = 0b10 (Success response)
+
 消息格式详见：[STUN Message Structure](https://www.rfc-editor.org/info/rfc8489/#section-5)
 
-属性的格式：
+**属性的格式**：
 ```text
       0                   1                   2                   3
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
